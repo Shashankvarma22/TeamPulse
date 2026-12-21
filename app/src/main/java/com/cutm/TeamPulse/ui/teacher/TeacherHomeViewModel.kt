@@ -204,48 +204,48 @@ class TeacherHomeViewModel @Inject constructor(
         authRepository.signOut()
     }
 
-        val teacherMetrics: StateFlow<TeacherMetrics> = combine(
-        userSession,
-        teamRepository.observeTeams(),
-        projectRepository.observeProjects()
-    ) { session, allTeams, allProjects ->
-        if (session == null) {
-            TeacherMetrics(0, 0, 0, 0)
-        } else {
-            // Filter for current teacher
-            val teacherProjects = allProjects.filter { it.teacherEmail == session.email }
-            val teacherProjectIds = teacherProjects.map { it.projectId }.toSet()
-            val teacherTeams = allTeams.filter { it.projectId in teacherProjectIds }
-            val teacherTeamIds = teacherTeams.map { it.teamId }.toSet()
-            
-            android.util.Log.d("TeacherHomeVM", "teacherMetrics: session=, teacherTeams=, teacherProjects=")
-            
-            // Calculate assigned tasks count (will be updated when we have task data)
-            // For now using placeholder, but the infrastructure supports task counting via a separate flow
-            TeacherMetrics(
-                totalTeams = teacherTeams.size,
-                activeProjects = teacherProjects.size,
-                assignedTasks = 0, // TODO: Count tasks from teacher's teams when task data is available
-                pendingReviews = 0 // TODO: Count pending review tasks when task data is available
-            )
+    val teacherMetrics: StateFlow<TeacherMetrics> = projectRepository.observeProjects()
+        .combine(userSession) { projects, session ->
+            if (session == null) emptyList()
+            else projects.filter { it.teacherEmail.equals(session.email, ignoreCase = true) }
         }
-    }
-    .onEach { metrics ->
-        android.util.Log.d("TeacherHomeVM", "teacherMetrics emitted: teams=, projects=, tasks=, reviews=")
-    }
-    .stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = TeacherMetrics(0, 0, 0, 0)
-    )
+        .flatMapLatest { teacherProjects ->
+            if (teacherProjects.isEmpty()) {
+                flowOf(TeacherMetrics(0, 0, 0, 0))
+            } else {
+                val taskFlows = teacherProjects.map { project ->
+                    taskRepository.observeTasksForProject(project.projectId)
+                }
+                combine(
+                    teamRepository.observeTeams(),
+                    combine(taskFlows) { taskLists -> taskLists.flatMap { it } }
+                ) { allTeams, allTeacherTasks ->
+                    val teacherProjectIds = teacherProjects.map { it.projectId }.toSet()
+                    val teacherTeams = allTeams.filter { it.projectId in teacherProjectIds }
+                    val assigned = allTeacherTasks.size
+                    val pending = allTeacherTasks.count { it.status == TaskStatus.PENDING_APPROVAL }
+                    TeacherMetrics(
+                        totalTeams = teacherTeams.size,
+                        activeProjects = teacherProjects.size,
+                        assignedTasks = assigned,
+                        pendingReviews = pending
+                    )
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = TeacherMetrics(0, 0, 0, 0)
+        )
 
 
     val projectsWithProgress: StateFlow<List<ProjectWithProgress>> = projectRepository.observeProjects()
-        .onEach { android.util.Log.d("TeacherHomeVM", "[] observeProjects() emitted:  projects") }
+        .onEach { android.util.Log.d("TeacherHomeVM", "[] observeProjects() emitted: ${it.size} projects") }
         .combine(userSession) { projects, session ->
-            android.util.Log.d("TeacherHomeVM", "[] combine: projects=, session=")
+            android.util.Log.d("TeacherHomeVM", "[] combine: projects=${projects.size}, session=${session?.email}")
             if (session == null) return@combine emptyList()
-            projects.filter { it.teacherEmail == session.email }
+            projects.filter { it.teacherEmail.equals(session.email, ignoreCase = true) }
         }
         .onEach { android.util.Log.d("TeacherHomeVM", "[] After filter:  teacher projects") }
         .flatMapLatest { teacherProjects ->

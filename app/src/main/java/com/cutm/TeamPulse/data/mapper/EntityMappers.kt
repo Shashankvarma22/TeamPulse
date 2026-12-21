@@ -66,6 +66,9 @@ fun TaskAssignmentEntity.toDomain(): TaskAssignment = TaskAssignment(
     localDirty = localDirty,
     lastModifiedLocal = lastModifiedLocal,
     remoteRowIndex = remoteRowIndex,
+    xpReward = xpReward,
+    rejectionFeedback = rejectionFeedback,
+    approvedAt = approvedAt,
 )
 
 fun StudentEntity.toDomain(): Student = Student(

@@ -12,6 +12,8 @@ import com.cutm.TeamPulse.data.local.dao.SyncQueueDao
 import com.cutm.TeamPulse.data.local.dao.TaskAssignmentDao
 import com.cutm.TeamPulse.data.local.dao.TeamDao
 import com.cutm.TeamPulse.data.local.dao.UserSessionDao
+import com.cutm.TeamPulse.data.local.dao.XpTransactionDao
+import com.cutm.TeamPulse.data.local.dao.TeacherRecognitionDao
 import com.cutm.TeamPulse.data.local.entity.ProjectEntity
 import com.cutm.TeamPulse.data.local.entity.StudentEntity
 import com.cutm.TeamPulse.data.local.entity.StudentProgressEntity
@@ -20,6 +22,8 @@ import com.cutm.TeamPulse.data.local.entity.SyncQueueEntity
 import com.cutm.TeamPulse.data.local.entity.TaskAssignmentEntity
 import com.cutm.TeamPulse.data.local.entity.TeamEntity
 import com.cutm.TeamPulse.data.local.entity.UserSessionEntity
+import com.cutm.TeamPulse.data.local.entity.XpTransactionEntity
+import com.cutm.TeamPulse.data.local.entity.TeacherRecognitionEntity
 
 @Database(
     entities = [
@@ -31,8 +35,10 @@ import com.cutm.TeamPulse.data.local.entity.UserSessionEntity
         TaskAssignmentEntity::class,
         SyncQueueEntity::class,
         SyncMetadataEntity::class,
+        XpTransactionEntity::class,
+        TeacherRecognitionEntity::class,
     ],
-    version = 5,
+    version = 8,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -46,4 +52,6 @@ abstract class TeamPulseDatabase : RoomDatabase() {
     abstract fun taskAssignmentDao(): TaskAssignmentDao
     abstract fun syncQueueDao(): SyncQueueDao
     abstract fun syncMetadataDao(): SyncMetadataDao
+    abstract fun xpTransactionDao(): XpTransactionDao
+    abstract fun teacherRecognitionDao(): TeacherRecognitionDao
 }

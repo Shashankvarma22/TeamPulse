@@ -28,7 +28,9 @@ class TaskAdapter(
         val filteredTasks = when (filter) {
             TaskStatusFilter.ALL -> tasks
             TaskStatusFilter.TODO -> tasks.filter { it.task.status == TaskStatus.TODO }
-            TaskStatusFilter.IN_PROGRESS -> tasks.filter { it.task.status == TaskStatus.IN_PROGRESS }
+            TaskStatusFilter.IN_PROGRESS -> tasks.filter {
+                it.task.status == TaskStatus.IN_PROGRESS || it.task.status == TaskStatus.PENDING_APPROVAL
+            }
             TaskStatusFilter.DONE -> tasks.filter { it.task.status == TaskStatus.DONE }
         }
         submitList(filteredTasks)

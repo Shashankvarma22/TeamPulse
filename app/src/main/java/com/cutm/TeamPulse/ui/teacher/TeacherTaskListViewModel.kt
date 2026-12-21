@@ -7,6 +7,7 @@ import com.cutm.TeamPulse.domain.model.TaskAssignment
 import com.cutm.TeamPulse.domain.model.TaskStatus
 import com.cutm.TeamPulse.domain.model.Team
 import com.cutm.TeamPulse.domain.model.Student
+import com.cutm.TeamPulse.domain.repository.AuthRepository
 import com.cutm.TeamPulse.domain.repository.TaskRepository
 import com.cutm.TeamPulse.domain.repository.TeamRepository
 import com.cutm.TeamPulse.domain.repository.StudentRepository
@@ -30,9 +31,15 @@ class TeacherTaskListViewModel @Inject constructor(
     private val taskRepository: TaskRepository,
     private val teamRepository: TeamRepository,
     private val studentRepository: StudentRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     private val projectId: String = savedStateHandle.get<String>("projectId") ?: ""
+
+    /** Cached teacher session — collected once, used for audit trail. */
+    private val userSession: StateFlow<com.cutm.TeamPulse.domain.model.UserSession?> =
+        authRepository.observeSession()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val availableTeams: StateFlow<List<Team>> = teamRepository.observeTeams(projectId)
         .stateIn(
@@ -71,19 +78,27 @@ class TeacherTaskListViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
+    /** Tasks awaiting teacher approval — shown in a highlighted section. */
+    val pendingApprovalTasks: StateFlow<List<TeacherTaskData>> = tasks
+        .map { all -> all.filter { it.task.status == com.cutm.TeamPulse.domain.model.TaskStatus.PENDING_APPROVAL } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     fun createTask(
         title: String,
         description: String,
         teamId: String,
         dueDate: Long,
-        assigneeEmail: String = ""
+        assigneeEmail: String = "",
+        xpReward: Int = 0,
     ) {
         viewModelScope.launch {
             val team = availableTeams.value.find { it.teamId == teamId } ?: return@launch
 
-            // Validate assignee is in team if not empty
             if (assigneeEmail.isNotEmpty() && assigneeEmail !in team.memberEmails) {
-                // Validation failed - should not happen with proper UI
                 android.util.Log.e("TeacherTaskListViewModel", "Assignee $assigneeEmail not in team ${team.teamId}")
                 return@launch
             }
@@ -100,7 +115,8 @@ class TeacherTaskListViewModel @Inject constructor(
                 status = TaskStatus.TODO,
                 localDirty = true,
                 lastModifiedLocal = System.currentTimeMillis(),
-                remoteRowIndex = null
+                remoteRowIndex = null,
+                xpReward = xpReward,
             )
 
             taskRepository.createTask(task)
@@ -117,7 +133,8 @@ class TeacherTaskListViewModel @Inject constructor(
         projectId: String,
         assigneeEmail: String,
         weight: Float,
-        remoteRowIndex: Int?
+        remoteRowIndex: Int?,
+        xpReward: Int = 0,
     ) {
         viewModelScope.launch {
             val task = TaskAssignment(
@@ -132,10 +149,27 @@ class TeacherTaskListViewModel @Inject constructor(
                 status = status,
                 localDirty = true,
                 lastModifiedLocal = System.currentTimeMillis(),
-                remoteRowIndex = remoteRowIndex
+                remoteRowIndex = remoteRowIndex,
+                xpReward = xpReward,
             )
 
             taskRepository.updateTask(task)
+        }
+    }
+
+    /** Approve a student's submission → awards XP and sets status to DONE. */
+    fun approveTask(taskId: String) {
+        viewModelScope.launch {
+            val teacherEmail = userSession.value?.email ?: ""
+            taskRepository.approveTask(taskId, approvedByEmail = teacherEmail)
+        }
+    }
+
+    /** Reject a student's submission → reverts to IN_PROGRESS, no XP awarded. */
+    fun rejectTask(taskId: String, feedback: String = "") {
+        viewModelScope.launch {
+            val teacherEmail = userSession.value?.email ?: ""
+            taskRepository.rejectTask(taskId, feedback = feedback, rejectedByEmail = teacherEmail)
         }
     }
 

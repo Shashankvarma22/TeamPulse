@@ -6,6 +6,8 @@ import com.cutm.TeamPulse.core.dispatchers.DispatcherProvider
 import com.cutm.TeamPulse.core.network.ApiResult
 import com.cutm.TeamPulse.data.local.TeamPulseDatabase
 import com.cutm.TeamPulse.data.local.dao.ProjectDao
+import com.cutm.TeamPulse.data.local.dao.StudentDao
+import com.cutm.TeamPulse.data.local.dao.StudentProgressDao
 import com.cutm.TeamPulse.data.local.dao.SyncQueueDao
 import com.cutm.TeamPulse.data.local.dao.TaskAssignmentDao
 import com.cutm.TeamPulse.data.local.dao.TeamDao
@@ -16,6 +18,7 @@ import com.cutm.TeamPulse.data.local.entity.TeamEntity
 import com.cutm.TeamPulse.data.mapper.toDomain
 import com.cutm.TeamPulse.domain.model.Project
 import com.cutm.TeamPulse.domain.model.ProjectStatus
+import com.cutm.TeamPulse.domain.model.StudentProgress
 import com.cutm.TeamPulse.domain.model.SyncOperationType
 import com.cutm.TeamPulse.domain.model.SyncQueueStatus
 import com.cutm.TeamPulse.domain.model.Team
@@ -34,6 +37,8 @@ class ProjectRepositoryImpl @Inject constructor(
     private val syncQueueDao: SyncQueueDao,
     private val sessionDao: UserSessionDao,
     private val studentDao: com.cutm.TeamPulse.data.local.dao.StudentDao,
+    private val studentProgressDao: StudentProgressDao,
+    private val xpTransactionDao: com.cutm.TeamPulse.data.local.dao.XpTransactionDao,
     private val database: TeamPulseDatabase,
     private val dispatchers: DispatcherProvider,
     private val syncRepository: com.cutm.TeamPulse.domain.repository.SyncRepository,
@@ -400,5 +405,184 @@ class ProjectRepositoryImpl @Inject constructor(
             Log.e("ProjectRepository", "syncFromSheets failed", e)
             ApiResult.Error("Sync failed: ${e.message}")
         }
+    }
+
+    // ============================================================
+    // GAMIFICATION: Leaderboard and Student Progress
+    // ============================================================
+
+    /**
+     * One-shot leaderboard fetch for a team.
+     * Returns students with progress records, joined with display names.
+     * Students with 0 XP who have never completed a task are not shown
+     * (no progress record exists for them yet).
+     */
+    override suspend fun getTeamLeaderboard(teamId: String): List<StudentProgress> =
+        withContext(dispatchers.io) {
+            try {
+                buildLeaderboard(teamId)
+            } catch (e: Exception) {
+                Log.e("ProjectRepository", "Failed to get team leaderboard for team $teamId", e)
+                emptyList()
+            }
+        }
+
+    /**
+     * Live-observing leaderboard for a team, backed by Room's Flow.
+     * Re-emits automatically whenever any student's XP or badge changes.
+     */
+    override fun observeTeamLeaderboard(teamId: String): Flow<List<StudentProgress>> {
+        return studentProgressDao.observeByTeamOrderedByXp(teamId).map { progressEntities ->
+            try {
+                val students = studentDao.getByTeamSync(teamId)
+                progressEntities.mapNotNull { progress ->
+                    val student = students.find { it.studentEmail == progress.studentEmail }
+                    if (student != null) {
+                        StudentProgress(
+                            studentEmail = progress.studentEmail,
+                            displayName = student.displayName,
+                            totalXp = progress.totalXp,
+                            tasksCompleted = progress.tasksCompleted,
+                            level = progress.level,
+                            currentStreak = progress.currentStreak,
+                            longestStreak = progress.longestStreak,
+                            lastActivityDateMs = progress.lastActivityDateMs,
+                            onTimeTaskCount = progress.onTimeTaskCount,
+                            hasTaskMasterBadge = progress.hasTaskMasterBadge,
+                            hasFirstStepBadge = progress.hasFirstStepBadge,
+                            hasDeadlineHeroBadge = progress.hasDeadlineHeroBadge,
+                            hasCenturyClubBadge = progress.hasCenturyClubBadge,
+                            hasConsistencyStarBadge = progress.hasConsistencyStarBadge,
+                            hasCollaboratorBadge = progress.hasCollaboratorBadge,
+                            hasCommunicatorBadge = progress.hasCommunicatorBadge,
+                            hasMvpBadge = progress.hasMvpBadge,
+                            contributionCount = progress.contributionCount,
+                            peerFeedbackCount = progress.peerFeedbackCount
+                        )
+                    } else {
+                        null // orphaned progress record — student deleted
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("ProjectRepository", "Error mapping leaderboard flow for team $teamId", e)
+                emptyList()
+            }
+        }
+    }
+
+    /** Build leaderboard list from DAO records + student name join. */
+    private suspend fun buildLeaderboard(teamId: String): List<StudentProgress> {
+        val progressEntities = studentProgressDao.getByTeamOrderedByXp(teamId)
+        val students = studentDao.getByTeamSync(teamId)
+        return progressEntities.mapNotNull { progress ->
+            val student = students.find { it.studentEmail == progress.studentEmail }
+            if (student != null) {
+                StudentProgress(
+                    studentEmail = progress.studentEmail,
+                    displayName = student.displayName,
+                    totalXp = progress.totalXp,
+                    tasksCompleted = progress.tasksCompleted,
+                    level = progress.level,
+                    currentStreak = progress.currentStreak,
+                    longestStreak = progress.longestStreak,
+                    lastActivityDateMs = progress.lastActivityDateMs,
+                    onTimeTaskCount = progress.onTimeTaskCount,
+                    hasTaskMasterBadge = progress.hasTaskMasterBadge,
+                    hasFirstStepBadge = progress.hasFirstStepBadge,
+                    hasDeadlineHeroBadge = progress.hasDeadlineHeroBadge,
+                    hasCenturyClubBadge = progress.hasCenturyClubBadge,
+                    hasConsistencyStarBadge = progress.hasConsistencyStarBadge,
+                    hasCollaboratorBadge = progress.hasCollaboratorBadge,
+                    hasCommunicatorBadge = progress.hasCommunicatorBadge,
+                    hasMvpBadge = progress.hasMvpBadge,
+                    contributionCount = progress.contributionCount,
+                    peerFeedbackCount = progress.peerFeedbackCount
+                )
+            } else {
+                null // orphaned progress record
+            }
+        }
+    }
+
+    /**
+     * One-shot fetch of a single student's gamification progress.
+     * Returns null if the student has not yet completed any tasks.
+     */
+    override suspend fun getStudentProgress(studentEmail: String): StudentProgress? =
+        withContext(dispatchers.io) {
+            try {
+                val progress = studentProgressDao.getByEmail(studentEmail) ?: return@withContext null
+                val student = studentDao.getByEmailSync(studentEmail) ?: return@withContext null
+                StudentProgress(
+                    studentEmail = progress.studentEmail,
+                    displayName = student.displayName,
+                    totalXp = progress.totalXp,
+                    tasksCompleted = progress.tasksCompleted,
+                    level = progress.level,
+                    currentStreak = progress.currentStreak,
+                    longestStreak = progress.longestStreak,
+                    lastActivityDateMs = progress.lastActivityDateMs,
+                    onTimeTaskCount = progress.onTimeTaskCount,
+                    hasTaskMasterBadge = progress.hasTaskMasterBadge,
+                    hasFirstStepBadge = progress.hasFirstStepBadge,
+                    hasDeadlineHeroBadge = progress.hasDeadlineHeroBadge,
+                    hasCenturyClubBadge = progress.hasCenturyClubBadge,
+                    hasConsistencyStarBadge = progress.hasConsistencyStarBadge,
+                    hasCollaboratorBadge = progress.hasCollaboratorBadge,
+                    hasCommunicatorBadge = progress.hasCommunicatorBadge,
+                    hasMvpBadge = progress.hasMvpBadge,
+                    contributionCount = progress.contributionCount,
+                    peerFeedbackCount = progress.peerFeedbackCount
+                )
+            } catch (e: Exception) {
+                Log.e("ProjectRepository", "Failed to get student progress for $studentEmail", e)
+                null
+            }
+        }
+
+    /**
+     * Live-observing student progress for a single student.
+     * Re-emits whenever XP/badges change (e.g. after task completion).
+     * Returns null emission when no record exists yet.
+     */
+    override fun observeStudentProgress(studentEmail: String): Flow<StudentProgress?> {
+        return studentProgressDao.observeByEmail(studentEmail).map { progress ->
+            if (progress == null) return@map null
+            try {
+                val student = studentDao.getByEmailSync(studentEmail) ?: return@map null
+                StudentProgress(
+                    studentEmail = progress.studentEmail,
+                    displayName = student.displayName,
+                    totalXp = progress.totalXp,
+                    tasksCompleted = progress.tasksCompleted,
+                    level = progress.level,
+                    currentStreak = progress.currentStreak,
+                    longestStreak = progress.longestStreak,
+                    lastActivityDateMs = progress.lastActivityDateMs,
+                    onTimeTaskCount = progress.onTimeTaskCount,
+                    hasTaskMasterBadge = progress.hasTaskMasterBadge,
+                    hasFirstStepBadge = progress.hasFirstStepBadge,
+                    hasDeadlineHeroBadge = progress.hasDeadlineHeroBadge,
+                    hasCenturyClubBadge = progress.hasCenturyClubBadge,
+                    hasConsistencyStarBadge = progress.hasConsistencyStarBadge,
+                    hasCollaboratorBadge = progress.hasCollaboratorBadge,
+                    hasCommunicatorBadge = progress.hasCommunicatorBadge,
+                    hasMvpBadge = progress.hasMvpBadge,
+                    contributionCount = progress.contributionCount,
+                    peerFeedbackCount = progress.peerFeedbackCount
+                )
+            } catch (e: Exception) {
+                Log.e("ProjectRepository", "Error mapping progress flow for $studentEmail", e)
+                null
+            }
+        }
+    }
+
+    /**
+     * Live-observing XP transaction history for a student, newest first.
+     * Used by the Student Gamification tab to show an auditable reward log.
+     */
+    override fun observeXpHistory(studentEmail: String): kotlinx.coroutines.flow.Flow<List<com.cutm.TeamPulse.data.local.entity.XpTransactionEntity>> {
+        return xpTransactionDao.observeByStudent(studentEmail)
     }
 }

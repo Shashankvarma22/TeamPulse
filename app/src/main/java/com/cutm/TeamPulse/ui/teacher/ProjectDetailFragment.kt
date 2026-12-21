@@ -22,6 +22,7 @@ import com.cutm.TeamPulse.R
 import com.cutm.TeamPulse.databinding.FragmentProjectDetailBinding
 import com.cutm.TeamPulse.domain.model.Project
 import com.cutm.TeamPulse.domain.model.ProjectStatus
+import com.cutm.TeamPulse.domain.model.StudentProgress
 import com.cutm.TeamPulse.domain.model.Team
 import com.cutm.TeamPulse.ui.common.BaseFragment
 import com.google.android.material.card.MaterialCardView
@@ -294,20 +295,36 @@ class ProjectDetailFragment : BaseFragment<FragmentProjectDetailBinding>(
             visibility = View.GONE
         }
 
+        // Leaderboard section (initially collapsed, populated when expanded)
+        val leaderboardContainer = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = resources.getDimensionPixelSize(R.dimen.spacing_md)
+            }
+            visibility = View.GONE
+        }
+
         cardContent.addView(headerLayout)
         cardContent.addView(memberListContainer)
+        cardContent.addView(leaderboardContainer)
 
         // Toggle expand/collapse
         val toggleExpansion = {
             if (memberListContainer.visibility == View.VISIBLE) {
                 // Collapse
                 memberListContainer.visibility = View.GONE
+                leaderboardContainer.visibility = View.GONE
                 chevronIcon.icon = resources.getDrawable(R.drawable.ic_expand_more_24, null)
             } else {
                 // Expand
                 memberListContainer.visibility = View.VISIBLE
+                leaderboardContainer.visibility = View.VISIBLE
                 chevronIcon.icon = resources.getDrawable(R.drawable.ic_expand_less_24, null)
                 renderMemberList(team, memberListContainer)
+                renderLeaderboard(team, leaderboardContainer)
             }
         }
 
@@ -371,6 +388,200 @@ class ProjectDetailFragment : BaseFragment<FragmentProjectDetailBinding>(
                 }
             }
         }
+    }
+
+    /**
+     * Render the leaderboard (Top Contributors) section for a team card.
+     *
+     * Displays up to all students with progress records, ordered by XP descending.
+     * Shows medal emoji for positions 1-3. Shows "No XP earned yet" if empty.
+     * Called when a team card is expanded; refreshes on each expand.
+     */
+    private fun renderLeaderboard(team: Team, container: LinearLayout) {
+        container.removeAllViews()
+
+        // Section header label
+        val headerText = TextView(requireContext()).apply {
+            text = getString(R.string.leaderboard_title)
+            setTextAppearance(R.style.TextAppearance_TeamPulse_LabelMedium)
+            setTextColor(resources.getColor(R.color.text_muted, null))
+            letterSpacing = 0.12f
+            isAllCaps = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = resources.getDimensionPixelSize(R.dimen.spacing_md)
+                bottomMargin = resources.getDimensionPixelSize(R.dimen.spacing_sm)
+            }
+        }
+        container.addView(headerText)
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val leaderboard: List<StudentProgress> = viewModel.getTeamLeaderboard(team.teamId)
+
+            if (leaderboard.isEmpty() || leaderboard.all { it.totalXp == 0 }) {
+                // Empty state
+                val emptyText = TextView(requireContext()).apply {
+                    text = getString(R.string.leaderboard_empty)
+                    setTextAppearance(R.style.TextAppearance_TeamPulse_BodyMedium)
+                    setTextColor(resources.getColor(R.color.text_muted, null))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        val spacing = resources.getDimensionPixelSize(R.dimen.spacing_sm)
+                        setMargins(0, spacing, 0, spacing)
+                    }
+                }
+                container.addView(emptyText)
+            } else {
+                val medals = listOf("🏆", "🥈", "🥉")
+                leaderboard.forEachIndexed { index, progress ->
+                    val row = createLeaderboardRow(
+                        medal = medals.getOrElse(index) { "  " },
+                        rank = index + 1,
+                        displayName = progress.displayName,
+                        xp = progress.totalXp,
+                        tasksCompleted = progress.tasksCompleted,
+                        hasTaskMasterBadge = progress.hasTaskMasterBadge,
+                        hasCollaboratorBadge = progress.hasCollaboratorBadge,
+                        hasCommunicatorBadge = progress.hasCommunicatorBadge,
+                        hasMvpBadge = progress.hasMvpBadge
+                    )
+                    container.addView(row)
+                }
+            }
+        }
+    }
+
+    /**
+     * Build a single leaderboard row:
+     *   🏆  Alice Johnson    120 XP  10 tasks  [⭐ TaskMaster]
+     */
+    private fun createLeaderboardRow(
+        medal: String,
+        rank: Int,
+        displayName: String,
+        xp: Int,
+        tasksCompleted: Int,
+        hasTaskMasterBadge: Boolean,
+        hasCollaboratorBadge: Boolean = false,
+        hasCommunicatorBadge: Boolean = false,
+        hasMvpBadge: Boolean = false
+    ): View {
+        val rowLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                val v = resources.getDimensionPixelSize(R.dimen.spacing_xs)
+                setMargins(0, v, 0, v)
+            }
+        }
+
+        // Medal / rank label
+        val medalText = TextView(requireContext()).apply {
+            text = medal
+            textSize = 18f
+            layoutParams = LinearLayout.LayoutParams(
+                resources.getDimensionPixelSize(R.dimen.icon_size_xl),
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        // Name + badge chip stacked vertically
+        val nameLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+        }
+
+        val nameText = TextView(requireContext()).apply {
+            text = displayName
+            setTextAppearance(R.style.TextAppearance_TeamPulse_BodyMedium)
+            setTextColor(resources.getColor(R.color.text_primary, null))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        nameLayout.addView(nameText)
+
+        // Build earned badge chip string
+        val earnedBadges = buildString {
+            if (hasMvpBadge) append("🌟 ")
+            if (hasTaskMasterBadge) append("⭐ TaskMaster  ")
+            if (hasCollaboratorBadge) append("🤝 Collaborator  ")
+            if (hasCommunicatorBadge) append("💬 Communicator  ")
+        }.trimEnd()
+
+        if (earnedBadges.isNotEmpty()) {
+            val badgeText = TextView(requireContext()).apply {
+                text = earnedBadges
+                textSize = 11f
+                setTextColor(resources.getColor(R.color.warning, null))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = resources.getDimensionPixelSize(R.dimen.spacing_xxs)
+                }
+            }
+            nameLayout.addView(badgeText)
+        }
+
+        // XP + tasks (right-aligned)
+        val statsLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val xpText = TextView(requireContext()).apply {
+            text = getString(R.string.leaderboard_xp_format, xp)
+            setTextAppearance(R.style.TextAppearance_TeamPulse_BodyMedium)
+            setTextColor(resources.getColor(R.color.secondary, null))
+            gravity = android.view.Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val tasksText = TextView(requireContext()).apply {
+            text = resources.getQuantityString(
+                R.plurals.leaderboard_tasks_format,
+                tasksCompleted,
+                tasksCompleted
+            )
+            textSize = 11f
+            setTextColor(resources.getColor(R.color.text_muted, null))
+            gravity = android.view.Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = resources.getDimensionPixelSize(R.dimen.spacing_xxs)
+            }
+        }
+
+        statsLayout.addView(xpText)
+        statsLayout.addView(tasksText)
+
+        rowLayout.addView(medalText)
+        rowLayout.addView(nameLayout)
+        rowLayout.addView(statsLayout)
+
+        return rowLayout
     }
 
     private fun createMemberRow(student: com.cutm.TeamPulse.domain.model.Student, team: Team): View {

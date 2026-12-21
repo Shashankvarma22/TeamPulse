@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cutm.TeamPulse.domain.model.Project
+import com.cutm.TeamPulse.domain.model.StudentProgress
 import com.cutm.TeamPulse.domain.model.TaskAssignment
 import com.cutm.TeamPulse.domain.model.TaskStatus
 import com.cutm.TeamPulse.domain.model.Team
@@ -58,12 +59,22 @@ class StudentHomeViewModel @Inject constructor(
     }
 
     fun updateTaskStatus(taskId: String, newStatus: TaskStatus) {
-        if (newStatus != TaskStatus.TODO && newStatus != TaskStatus.IN_PROGRESS) {
-            return
-        }
-        
+        // Students can only set TODO or IN_PROGRESS, or submit for PENDING_APPROVAL.
+        // They cannot set DONE directly — that requires teacher approval.
+        if (newStatus == TaskStatus.DONE) return
+
         viewModelScope.launch {
             taskRepository.updateTaskStatus(taskId, newStatus)
+        }
+    }
+
+    /**
+     * Student submits a task for teacher approval.
+     * Sets status to PENDING_APPROVAL — XP is NOT yet awarded.
+     */
+    fun submitTaskForApproval(taskId: String) {
+        viewModelScope.launch {
+            taskRepository.updateTaskStatus(taskId, TaskStatus.PENDING_APPROVAL)
         }
     }
 
@@ -182,6 +193,61 @@ class StudentHomeViewModel @Inject constructor(
         _focusedProjectId.value = projectId
     }
 
+    // ============================================================
+    // GAMIFICATION: Student XP, badges, rank, leaderboard
+    // ============================================================
+
+    /**
+     * Live-observing progress for the signed-in student.
+     * Emits null until the student completes their first task.
+     */
+    val myProgress: StateFlow<StudentProgress?> = userSession
+        .flatMapLatest { session ->
+            if (session == null) {
+                flowOf(null)
+            } else {
+                projectRepository.observeStudentProgress(session.email)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+
+    /**
+     * Live-observing leaderboard for the student's current team.
+     * Derived from the first project in [currentProjects]; emits empty list when no team exists.
+     */
+    val teamLeaderboard: StateFlow<List<StudentProgress>> = currentProjects
+        .flatMapLatest { projects ->
+            val teamId = projects.firstOrNull()?.team?.teamId
+            if (teamId != null) {
+                projectRepository.observeTeamLeaderboard(teamId)
+            } else {
+                flowOf(emptyList())
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    /**
+     * The student's current rank on their team leaderboard (1-based).
+     * Returns null when the student has no progress record yet.
+     */
+    val myRank: StateFlow<Int?> = combine(myProgress, teamLeaderboard) { progress, leaderboard ->
+        if (progress == null) return@combine null
+        val index = leaderboard.indexOfFirst { it.studentEmail == progress.studentEmail }
+        if (index == -1) null else index + 1
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
     val myTasks: StateFlow<List<StudentTaskData>> = userSession
         .flatMapLatest { session ->
             if (session == null) {
@@ -208,4 +274,20 @@ class StudentHomeViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    /**
+     * Live-observing XP transaction history for the signed-in student, newest first.
+     * Used by the Gamification tab to render the reward log.
+     */
+    val myXpHistory: StateFlow<List<com.cutm.TeamPulse.data.local.entity.XpTransactionEntity>> =
+        userSession
+            .flatMapLatest { session ->
+                if (session == null) flowOf(emptyList())
+                else projectRepository.observeXpHistory(session.email)
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 }

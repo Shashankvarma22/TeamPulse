@@ -13,6 +13,8 @@ import com.cutm.TeamPulse.data.local.dao.SyncQueueDao
 import com.cutm.TeamPulse.data.local.dao.TaskAssignmentDao
 import com.cutm.TeamPulse.data.local.dao.TeamDao
 import com.cutm.TeamPulse.data.local.dao.UserSessionDao
+import com.cutm.TeamPulse.data.local.dao.XpTransactionDao
+import com.cutm.TeamPulse.data.local.dao.TeacherRecognitionDao
 import com.cutm.TeamPulse.core.security.SqlCipherKeyProvider
 import dagger.Module
 import dagger.Provides
@@ -32,7 +34,7 @@ object DatabaseModule {
 
     @Volatile
     private var sqlCipherLoaded = false
-    
+
     private fun ensureSqlCipherLoaded() {
         if (!sqlCipherLoaded) {
             synchronized(this) {
@@ -63,7 +65,7 @@ object DatabaseModule {
                 )
             """)
             db.execSQL("""
-                CREATE INDEX IF NOT EXISTS index_student_progress_studentEmail 
+                CREATE INDEX IF NOT EXISTS index_student_progress_studentEmail
                 ON student_progress(studentEmail)
             """)
         }
@@ -76,14 +78,14 @@ object DatabaseModule {
     private val MIGRATION_2_3 = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("""
-                ALTER TABLE task_assignments 
+                ALTER TABLE task_assignments
                 ADD COLUMN hasEverBeenCompleted INTEGER NOT NULL DEFAULT 0
             """)
         }
     }
 
     /**
-     * Migration from version 3 to version 4: 
+     * Migration from version 3 to version 4:
      * 1. Add rowIndexCache column to sync_metadata (Phase 3 write-back optimization)
      * 2. Cleanup old sync_queue status values (IN_FLIGHT=1, FAILED=2, DONE=3 → PENDING=0)
      */
@@ -91,16 +93,16 @@ object DatabaseModule {
         override fun migrate(db: SupportSQLiteDatabase) {
             // Add rowIndexCache column to sync_metadata
             db.execSQL("""
-                ALTER TABLE sync_metadata 
+                ALTER TABLE sync_metadata
                 ADD COLUMN rowIndexCache TEXT DEFAULT NULL
             """)
-            
+
             // Cleanup old sync_queue status values
             // Map IN_FLIGHT (1), FAILED (2), and DONE (3) back to PENDING (0)
             // This ensures graceful migration: incomplete syncs retry, invalid states reset
             db.execSQL("""
-                UPDATE sync_queue 
-                SET status = 0 
+                UPDATE sync_queue
+                SET status = 0
                 WHERE status IN (1, 2, 3)
             """)
         }
@@ -113,9 +115,103 @@ object DatabaseModule {
     private val MIGRATION_4_5 = object : Migration(4, 5) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("""
-                ALTER TABLE sync_queue 
+                ALTER TABLE sync_queue
                 ADD COLUMN failureReason TEXT DEFAULT NULL
             """)
+        }
+    }
+
+    /**
+     * Migration 5 → 6: Extended badge fields on student_progress (Collaborator, Communicator, MVP).
+     */
+    private val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN hasCollaboratorBadge INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN hasCommunicatorBadge INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN hasMvpBadge INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN contributionCount INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN peerFeedbackCount INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN mvpAwardedAt INTEGER DEFAULT NULL")
+        }
+    }
+
+    /**
+     * Migration 6 → 7:
+     *  - Add xpReward column to task_assignments (teacher-set XP, awarded on approval).
+     *  - Add PENDING_APPROVAL as a valid status (stored as "PENDING_APPROVAL" string via
+     *    the existing TaskStatus enum TypeConverter — no schema change needed for status itself).
+     */
+    private val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""
+                ALTER TABLE task_assignments
+                ADD COLUMN xpReward INTEGER NOT NULL DEFAULT 0
+            """)
+        }
+    }
+
+    /**
+     * Migration 7 → 8:
+     *  1. Add new columns to student_progress:
+     *     level, currentStreak, longestStreak, lastActivityDateMs,
+     *     onTimeTaskCount, hasFirstStepBadge, hasDeadlineHeroBadge,
+     *     hasCenturyClubBadge, hasConsistencyStarBadge
+     *  2. Add rejectionFeedback + approvedAt to task_assignments
+     *  3. Create xp_transactions table (auditable XP history)
+     *  4. Create teacher_recognitions table
+     */
+    private val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // ── student_progress new columns ─────────────────────
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN level INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN currentStreak INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN longestStreak INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN lastActivityDateMs INTEGER DEFAULT NULL")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN onTimeTaskCount INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN hasFirstStepBadge INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN hasDeadlineHeroBadge INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN hasCenturyClubBadge INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE student_progress ADD COLUMN hasConsistencyStarBadge INTEGER NOT NULL DEFAULT 0")
+
+            // ── task_assignments new columns ──────────────────────
+            db.execSQL("ALTER TABLE task_assignments ADD COLUMN rejectionFeedback TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE task_assignments ADD COLUMN approvedAt INTEGER DEFAULT NULL")
+
+            // ── xp_transactions table ─────────────────────────────
+            db.execSQL("""
+                CREATE TABLE IF NOT EXISTS xp_transactions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    studentEmail TEXT NOT NULL,
+                    taskId TEXT,
+                    xpAmount INTEGER NOT NULL,
+                    rewardType TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    approvedByEmail TEXT,
+                    awardedAt INTEGER NOT NULL,
+                    projectId TEXT,
+                    teamId TEXT,
+                    FOREIGN KEY(studentEmail) REFERENCES students(studentEmail) ON DELETE CASCADE
+                )
+            """)
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_xp_transactions_studentEmail ON xp_transactions(studentEmail)")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_xp_transactions_taskId_rewardType ON xp_transactions(taskId, rewardType)")
+
+            // ── teacher_recognitions table ────────────────────────
+            db.execSQL("""
+                CREATE TABLE IF NOT EXISTS teacher_recognitions (
+                    recognitionId TEXT NOT NULL PRIMARY KEY,
+                    studentEmail TEXT NOT NULL,
+                    teacherEmail TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    bonusXp INTEGER NOT NULL DEFAULT 0,
+                    projectId TEXT,
+                    teamId TEXT,
+                    issuedAt INTEGER NOT NULL,
+                    localDirty INTEGER NOT NULL DEFAULT 1
+                )
+            """)
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_teacher_recognitions_studentEmail ON teacher_recognitions(studentEmail)")
         }
     }
 
@@ -127,12 +223,12 @@ object DatabaseModule {
     ): TeamPulseDatabase {
         val startTime = System.currentTimeMillis()
         android.util.Log.d("DatabaseModule", "provideDatabase START at ${"$"}startTime")
-        
+
         // Load SQLCipher library (thread-safe, one-time)
         ensureSqlCipherLoaded()
-        
+
         var database = createDatabase(context, sqlCipherKeyProvider)
-        
+
         // Measure actual first database access (forces SQLCipher open + verification)
         val accessStart = System.currentTimeMillis()
         android.util.Log.d("DatabaseModule", "Triggering first database access at ${"$"}accessStart")
@@ -148,14 +244,14 @@ object DatabaseModule {
             android.util.Log.e("DatabaseModule", "Database open FAILED: ${"$"}{e.javaClass.simpleName} - ${"$"}{e.message}", e)
             android.util.Log.e("DatabaseModule", "!!! Old database encrypted with different passphrase !!!")
             android.util.Log.e("DatabaseModule", "!!! Deleting corrupted database file and starting fresh !!!")
-            
+
             // Delete the corrupted database file (it's unrecoverable anyway)
             val dbFile = context.getDatabasePath(DATABASE_NAME)
             if (dbFile.exists()) {
                 val deleted = dbFile.delete()
                 android.util.Log.w("DatabaseModule", "Deleted corrupted database file: ${"$"}deleted")
             }
-            
+
             // Delete WAL/SHM files too
             val dbDir = dbFile.parentFile
             if (dbDir != null && dbDir.exists()) {
@@ -166,11 +262,11 @@ object DatabaseModule {
                     }
                 }
             }
-            
+
             // Recreate database (will be empty with new passphrase)
             android.util.Log.d("DatabaseModule", "Recreating database with new passphrase")
             database = createDatabase(context, sqlCipherKeyProvider)
-            
+
             // Try opening again
             try {
                 database.openHelper.writableDatabase
@@ -182,7 +278,7 @@ object DatabaseModule {
                 throw e2
             }
         }
-        
+
         return database
     }
 
@@ -194,7 +290,7 @@ object DatabaseModule {
             DATABASE_NAME,
         )
             .openHelperFactory(factory)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
@@ -230,6 +326,14 @@ object DatabaseModule {
     @Provides
     fun provideSyncMetadataDao(database: TeamPulseDatabase): SyncMetadataDao =
         database.syncMetadataDao()
+
+    @Provides
+    fun provideXpTransactionDao(database: TeamPulseDatabase): XpTransactionDao =
+        database.xpTransactionDao()
+
+    @Provides
+    fun provideTeacherRecognitionDao(database: TeamPulseDatabase): TeacherRecognitionDao =
+        database.teacherRecognitionDao()
 
     private const val DATABASE_NAME = "teampulse.db"
 }

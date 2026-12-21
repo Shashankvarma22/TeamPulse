@@ -208,6 +208,7 @@ class CreateTaskBottomSheet : BottomSheetDialogFragment() {
         val description = binding.taskDescriptionInput.text?.toString()?.trim() ?: ""
         val teamId = selectedTeamId
         val dueDate = selectedDueDate
+        val xpReward = binding.xpRewardInput.text?.toString()?.trim()?.toIntOrNull()?.coerceAtLeast(0) ?: 0
 
         // Validation
         when {
@@ -226,16 +227,15 @@ class CreateTaskBottomSheet : BottomSheetDialogFragment() {
             }
         }
 
-        // Clear validation errors
         binding.taskTitleInputLayout.error = null
 
-        // Create task through ViewModel
         viewModel.createTask(
             title = title,
             description = description,
             teamId = teamId,
             dueDate = dueDate,
-            assigneeEmail = selectedAssigneeEmail
+            assigneeEmail = selectedAssigneeEmail,
+            xpReward = xpReward,
         )
 
         Toast.makeText(requireContext(), R.string.create_task_success, Toast.LENGTH_SHORT).show()

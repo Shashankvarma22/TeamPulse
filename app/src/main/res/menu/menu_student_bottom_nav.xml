@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/studentHomeFragment"
+        android:icon="@drawable/ic_task"
+        android:title="Home" />
+
+    <item
+        android:id="@+id/studentGamificationFragment"
+        android:icon="@drawable/ic_trophy"
+        android:title="PulseQuest" />
+
+</menu>

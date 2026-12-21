@@ -49,6 +49,7 @@ class EditTaskBottomSheet : BottomSheetDialogFragment() {
     private val originalTeamId: String by lazy { arguments?.getString(ARG_TEAM_ID) ?: "" }
     private val projectId: String by lazy { arguments?.getString(ARG_PROJECT_ID) ?: "" }
     private val assigneeEmail: String by lazy { arguments?.getString(ARG_ASSIGNEE_EMAIL) ?: "" }
+    private val taskXpReward: Int by lazy { arguments?.getInt(ARG_XP_REWARD) ?: 0 }
     private val remoteRowIndex: Int? by lazy {
         if (arguments?.containsKey(ARG_REMOTE_ROW_INDEX) == true) {
             arguments?.getInt(ARG_REMOTE_ROW_INDEX)
@@ -94,6 +95,7 @@ class EditTaskBottomSheet : BottomSheetDialogFragment() {
     private fun populateFields() {
         binding.taskTitleInput.setText(taskTitle)
         binding.taskDescriptionInput.setText(taskDescription)
+        binding.xpRewardInput.setText(taskXpReward.toString())
 
         val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
         binding.dueDateButton.text = dateFormat.format(Date(taskDueDate))
@@ -374,7 +376,8 @@ class EditTaskBottomSheet : BottomSheetDialogFragment() {
             projectId = projectId,
             assigneeEmail = selectedAssigneeEmail,
             weight = taskWeight,
-            remoteRowIndex = remoteRowIndex
+            remoteRowIndex = remoteRowIndex,
+            xpReward = binding.xpRewardInput.text?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
         )
 
         Toast.makeText(requireContext(), R.string.edit_task_success, Toast.LENGTH_SHORT).show()
@@ -428,6 +431,7 @@ class EditTaskBottomSheet : BottomSheetDialogFragment() {
         private const val ARG_PROJECT_ID = "project_id"
         private const val ARG_ASSIGNEE_EMAIL = "assignee_email"
         private const val ARG_REMOTE_ROW_INDEX = "remote_row_index"
+        private const val ARG_XP_REWARD = "xp_reward"
 
         fun newInstance(
             taskId: String,
@@ -439,7 +443,8 @@ class EditTaskBottomSheet : BottomSheetDialogFragment() {
             teamId: String,
             projectId: String,
             assigneeEmail: String,
-            remoteRowIndex: Int?
+            remoteRowIndex: Int?,
+            xpReward: Int = 0,
         ) = EditTaskBottomSheet().apply {
             arguments = bundleOf(
                 ARG_TASK_ID to taskId,
@@ -450,7 +455,8 @@ class EditTaskBottomSheet : BottomSheetDialogFragment() {
                 ARG_WEIGHT to weight,
                 ARG_TEAM_ID to teamId,
                 ARG_PROJECT_ID to projectId,
-                ARG_ASSIGNEE_EMAIL to assigneeEmail
+                ARG_ASSIGNEE_EMAIL to assigneeEmail,
+                ARG_XP_REWARD to xpReward,
             ).apply {
                 remoteRowIndex?.let { putInt(ARG_REMOTE_ROW_INDEX, it) }
             }
