@@ -57,7 +57,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- User name - prominent but controlled -->
+    <!-- User name -->
     <TextView
         android:id="@+id/greetingText"
         android:layout_width="0dp"
@@ -90,8 +90,7 @@
         android:letterSpacing="0.02"
         app:layout_constraintEnd_toStartOf="@id/accountMenuButton"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/greetingText"
-        tools:visibility="visible" />
+        app:layout_constraintTop_toBottomOf="@id/greetingText" />
 
     <!-- Vertical scrolling content -->
     <androidx.core.widget.NestedScrollView
@@ -111,10 +110,9 @@
             android:paddingBottom="80dp">
 
             <!-- ============================================== -->
-            <!-- ACTIVE PROJECTS SECTION -->
+            <!-- ACTIVE PROJECTS SECTION                        -->
             <!-- ============================================== -->
 
-            <!-- Section label -->
             <TextView
                 android:id="@+id/projectSectionLabel"
                 android:layout_width="0dp"
@@ -132,7 +130,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <!-- Horizontal project carousel -->
             <androidx.viewpager2.widget.ViewPager2
                 android:id="@+id/projectCarousel"
                 android:layout_width="0dp"
@@ -149,7 +146,6 @@
                 app:layout_constraintTop_toBottomOf="@id/projectSectionLabel"
                 tools:visibility="visible" />
 
-            <!-- Carousel indicators -->
             <LinearLayout
                 android:id="@+id/projectIndicator"
                 android:layout_width="wrap_content"
@@ -163,7 +159,6 @@
                 app:layout_constraintTop_toBottomOf="@id/projectCarousel"
                 tools:visibility="visible" />
 
-            <!-- Premium project empty state -->
             <com.cutm.TeamPulse.ui.common.EmptyStateView
                 android:id="@+id/projectEmptyState"
                 android:layout_width="0dp"
@@ -179,7 +174,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/projectSectionLabel" />
 
-            <!-- Barrier for project section -->
             <androidx.constraintlayout.widget.Barrier
                 android:id="@+id/projectSectionBarrier"
                 android:layout_width="wrap_content"
@@ -188,10 +182,9 @@
                 app:constraint_referenced_ids="projectCarousel,projectEmptyState" />
 
             <!-- ============================================== -->
-            <!-- MY ASSIGNED TASKS SECTION -->
+            <!-- MY ASSIGNED TASKS SECTION                      -->
             <!-- ============================================== -->
 
-            <!-- Section header with real task count -->
             <LinearLayout
                 android:id="@+id/tasksSectionHeader"
                 android:layout_width="0dp"
@@ -204,7 +197,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/projectSectionBarrier">
 
-                <!-- Main section title with count badge -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -238,7 +230,6 @@
 
                 </LinearLayout>
 
-                <!-- Supporting text -->
                 <TextView
                     android:id="@+id/tasksSupportingText"
                     android:layout_width="match_parent"
@@ -252,7 +243,6 @@
 
             </LinearLayout>
 
-            <!-- Filter tabs container -->
             <include
                 android:id="@+id/taskFilterContainer"
                 layout="@layout/view_task_filters"
@@ -265,7 +255,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tasksSectionHeader" />
 
-            <!-- Tasks container with RecyclerView for better performance -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/tasksRecyclerView"
                 android:layout_width="0dp"
@@ -285,7 +274,6 @@
                 tools:visibility="visible"
                 tools:itemCount="3" />
 
-            <!-- Premium empty states for each filter -->
             <com.cutm.TeamPulse.ui.common.EmptyStateView
                 android:id="@+id/tasksEmptyStateAll"
                 android:layout_width="0dp"

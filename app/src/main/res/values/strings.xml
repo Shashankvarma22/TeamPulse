@@ -53,6 +53,7 @@
     <string name="status_todo">To Do</string>
     <string name="status_in_progress">In Progress</string>
     <string name="status_done">Done</string>
+    <string name="status_pending_approval">Pending Approval</string>
 
     <!-- Content Descriptions -->
     <string name="cd_app_logo">TeamPulse logo</string>
@@ -255,6 +256,66 @@
     <string name="empty_no_todo_tasks">No tasks to do</string>
     <string name="empty_no_in_progress_tasks">No tasks in progress</string>
     <string name="empty_no_completed_tasks">No completed tasks yet</string>
+
+    <!-- ================================================ -->
+    <!-- GAMIFICATION -->
+    <!-- ================================================ -->
+
+    <!-- Teacher leaderboard (ProjectDetailFragment team card) -->
+    <string name="leaderboard_title">Top Contributors (XP)</string>
+    <string name="leaderboard_empty">No XP earned yet</string>
+    <string name="leaderboard_xp_format">%d XP</string>
+
+    <!-- Badge display names -->
+    <string name="badge_taskmaster">TaskMaster</string>
+    <string name="badge_taskmaster_description">Completed 10 tasks</string>
+    <!-- Inline chip shown next to student name in leaderboard -->
+    <string name="badge_taskmaster_chip">⭐ TaskMaster</string>
+
+    <!-- Student gamification dashboard section -->
+    <string name="gamification_section_title">YOUR PROGRESS</string>
+    <string name="gamification_xp_label">Total XP</string>
+    <string name="gamification_tasks_label">Tasks Done</string>
+    <string name="gamification_rank_label">Rank</string>
+    <string name="gamification_no_progress">Complete tasks to earn XP and unlock badges!</string>
+    <string name="gamification_badges_label">Achievements</string>
+    <string name="gamification_taskmaster_locked">TaskMaster — Complete 10 tasks</string>
+    <string name="gamification_taskmaster_unlocked">⭐ TaskMaster — 10 tasks completed!</string>
+
+    <!-- Leaderboard section in student dashboard -->
+    <string name="gamification_leaderboard_title">Team Leaderboard</string>
+    <string name="gamification_my_rank_format">You are ranked #%d on your team</string>
+    <string name="gamification_rank_not_available">Complete tasks to appear on the leaderboard</string>
+
+    <!-- XP / Badge event toasts -->
+    <string name="xp_earned_toast">You earned %d XP!</string>
+    <string name="badge_unlocked_toast_taskmaster">TaskMaster badge unlocked!</string>
+    <string name="leaderboard_updated_toast">Your team leaderboard has been updated.</string>
+
+    <!-- Level system -->
+    <string name="level_format">Level %d</string>
+    <string name="level_progress_format">%d / %d XP</string>
+    <string name="streak_format">%d day streak</string>
+    <string name="longest_streak_format">Longest: %d days</string>
+    <string name="pending_xp_format">%d XP pending approval</string>
+
+    <!-- Additional badges -->
+    <string name="badge_first_step">First Step</string>
+    <string name="badge_first_step_desc">First approved task</string>
+    <string name="badge_deadline_hero">Deadline Hero</string>
+    <string name="badge_deadline_hero_desc">5 on-time completions</string>
+    <string name="badge_century_club">Century Club</string>
+    <string name="badge_century_club_desc">Earned 1000 XP</string>
+    <string name="badge_consistency_star">Consistency Star</string>
+    <string name="badge_consistency_star_desc">7-day activity streak</string>
+
+    <!-- XP History -->
+    <string name="xp_history_title">XP History</string>
+    <string name="xp_history_empty">No XP transactions yet</string>
+
+    <!-- Pending approval -->
+    <string name="pending_approval_section">Awaiting Teacher Approval</string>
+    <string name="pending_approval_empty">No tasks pending approval</string>
 
 </resources>
 

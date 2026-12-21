@@ -123,9 +123,13 @@ class TaskItemViewPremium @JvmOverloads constructor(
                     text = context.getString(R.string.status_done)
                     setChipBackgroundColorResource(R.color.status_done)
                 }
+                TaskStatus.PENDING_APPROVAL -> {
+                    text = context.getString(R.string.status_pending_approval)
+                    setChipBackgroundColorResource(R.color.warning)
+                }
             }
         }
-        
+
         updateActionButtons()
     }
 
@@ -168,6 +172,10 @@ class TaskItemViewPremium @JvmOverloads constructor(
                 actionButton2.setOnClickListener {
                     onStatusAction?.invoke(currentTaskId, TaskStatus.IN_PROGRESS)
                 }
+            }
+            TaskStatus.PENDING_APPROVAL -> {
+                // Awaiting teacher review — no student action available
+                actionButtonsRow.isVisible = false
             }
         }
     }

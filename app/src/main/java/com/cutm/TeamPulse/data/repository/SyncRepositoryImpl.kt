@@ -457,6 +457,14 @@ class SyncRepositoryImpl @Inject constructor(
                     // BUG 1 FIX: Preserve hasEverBeenCompleted from Room for existing tasks
                     val hasEverBeenCompleted = existingTask?.hasEverBeenCompleted ?: false
 
+                    // Preserve gamification fields from existing local record.
+                    // Sheets pull is read-only for task identity/status; XP reward,
+                    // rejection feedback, and approval timestamp are locally authoritative
+                    // (set by teacher via approval flow, not by Sheets sync).
+                    val preservedXpReward = existingTask?.xpReward ?: 0
+                    val preservedRejectionFeedback = existingTask?.rejectionFeedback
+                    val preservedApprovedAt = existingTask?.approvedAt
+
                     // Create entity from row
                     val taskEntity = TaskAssignmentEntity(
                         taskId = row.taskId,
@@ -468,10 +476,13 @@ class SyncRepositoryImpl @Inject constructor(
                         weight = row.weight,
                         dueDate = row.dueDate,
                         status = taskStatus,
-                        hasEverBeenCompleted = hasEverBeenCompleted,  // BUG 1 FIX: Preserved from Room
+                        hasEverBeenCompleted = hasEverBeenCompleted,  // Preserved from Room
                         localDirty = false,
                         lastModifiedLocal = now,
-                        remoteRowIndex = rowIndex
+                        remoteRowIndex = rowIndex,
+                        xpReward = preservedXpReward,
+                        rejectionFeedback = preservedRejectionFeedback,
+                        approvedAt = preservedApprovedAt,
                     )
 
                     if (existingTask == null) {

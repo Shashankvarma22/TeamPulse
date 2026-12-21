@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cutm.TeamPulse.domain.model.Project
+import com.cutm.TeamPulse.domain.model.StudentProgress
 import com.cutm.TeamPulse.domain.model.Team
 import com.cutm.TeamPulse.domain.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -108,4 +109,13 @@ class ProjectDetailViewModel @Inject constructor(
     }
 
     fun getTeamMembers(teamId: String) = studentRepository.observeStudentsByTeam(teamId)
+
+    /**
+     * Fetch the leaderboard for a team (one-shot, called when team card expands).
+     * Returns students with progress records ordered by XP descending.
+     * Students who have never completed a task are not shown (no progress record yet).
+     */
+    suspend fun getTeamLeaderboard(teamId: String): List<StudentProgress> {
+        return projectRepository.getTeamLeaderboard(teamId)
+    }
 }

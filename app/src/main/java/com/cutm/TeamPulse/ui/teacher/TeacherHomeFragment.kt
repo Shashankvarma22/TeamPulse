@@ -20,6 +20,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import com.cutm.TeamPulse.R
 import com.cutm.TeamPulse.databinding.FragmentTeacherHomeBinding
@@ -84,7 +85,10 @@ class TeacherHomeFragment : BaseFragment<FragmentTeacherHomeBinding>(FragmentTea
             viewModel.signOut()
             
             // Navigate back to sign-in, clearing backstack
-            findNavController().navigate(R.id.action_teacherHome_to_signIn)
+            // Use the root NavController (Activity level) since this fragment
+            // lives inside a child NavHostFragment (tab graph)
+            requireActivity().findNavController(R.id.nav_host_fragment)
+                .navigate(R.id.action_teacherShell_to_signIn)
         }
     }
 
@@ -195,6 +199,9 @@ class TeacherHomeFragment : BaseFragment<FragmentTeacherHomeBinding>(FragmentTea
         binding.accountMenuButton.setOnClickListener {
             showSignOutConfirmation()
         }
+
+        // Setup dashboard metrics cards click listeners
+        setupMetricsCardClickListeners()
 
         val collectorsStart = System.currentTimeMillis()
         viewLifecycleOwner.lifecycleScope.launch {
@@ -322,6 +329,73 @@ class TeacherHomeFragment : BaseFragment<FragmentTeacherHomeBinding>(FragmentTea
         binding.activeProjectsCount.text = metrics.activeProjects.toString()
         binding.assignedTasksCount.text = metrics.assignedTasks.toString()
         binding.pendingReviewsCount.text = metrics.pendingReviews.toString()
+    }
+
+    private fun setupMetricsCardClickListeners() {
+        // 1. Total Teams Card: If 1 project, open its detail screen directly to view/manage teams.
+        //    If multiple projects, scroll to projects section. If 0 projects, prompt creation.
+        binding.teamsMetricCard.setOnClickListener {
+            val projects = viewModel.projectsWithProgress.value
+            when {
+                projects.isEmpty() -> {
+                    Toast.makeText(
+                        requireContext(),
+                        "Create a project first to view and manage teams",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                projects.size == 1 -> {
+                    val action = TeacherHomeFragmentDirections
+                        .actionTeacherHomeToProjectDetail(projects.first().project.projectId)
+                    findNavController().navigate(action)
+                }
+                else -> {
+                    binding.nestedScrollView.post {
+                        binding.nestedScrollView.smoothScrollTo(0, binding.projectsSectionHeader.top)
+                    }
+                }
+            }
+        }
+
+        // 2. Active Projects Card: Scroll to projects list, or open Create Project sheet if empty
+        binding.projectsMetricCard.setOnClickListener {
+            val projects = viewModel.projectsWithProgress.value
+            if (projects.isEmpty()) {
+                CreateProjectBottomSheet.newInstance()
+                    .show(childFragmentManager, "CreateProjectBottomSheet")
+            } else {
+                binding.nestedScrollView.post {
+                    binding.nestedScrollView.smoothScrollTo(0, binding.projectsSectionHeader.top)
+                }
+            }
+        }
+
+        // 3. Assigned Tasks Card -> Navigate to Task List for the first project
+        binding.tasksMetricCard.setOnClickListener {
+            val projects = viewModel.projectsWithProgress.value
+            if (projects.isNotEmpty()) {
+                val firstProject = projects.first().project
+                val bundle = Bundle().apply {
+                    putString("projectId", firstProject.projectId)
+                    putString("projectName", firstProject.name)
+                }
+                try {
+                    findNavController().navigate(R.id.action_teacherHome_to_teacherTaskList, bundle)
+                } catch (e: Exception) {
+                    android.util.Log.w("TeacherHomeFragment", "Nav to task list failed: ${e.message}")
+                }
+            } else {
+                Toast.makeText(requireContext(), "Create a project to manage tasks", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // 4. Pending Reviews Card -> Switch to Gamification Tab where pending review queue is shown
+        binding.reviewsMetricCard.setOnClickListener {
+            val bottomNav = requireActivity().findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.teacherBottomNav)
+            if (bottomNav != null) {
+                bottomNav.selectedItemId = R.id.teacherGamificationFragment
+            }
+        }
     }
 
     override fun onStart() {

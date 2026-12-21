@@ -230,6 +230,41 @@
 
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- XP Reward Label -->
+        <TextView
+            android:id="@+id/xpRewardLabel"
+            style="@style/TextAppearance.TeamPulse.LabelMedium"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:text="XP Reward (awarded on approval)"
+            android:textColor="@color/text_secondary"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/assigneeDropdownLayout" />
+
+        <!-- XP Reward Input -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/xpRewardInputLayout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:hint="XP points (e.g. 50)"
+            app:helperText="Leave 0 to use weight × 10 formula"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/xpRewardLabel">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/xpRewardInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="0" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- Error Message -->
         <TextView
             android:id="@+id/errorText"
@@ -241,7 +276,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/assigneeDropdownLayout"
+            app:layout_constraintTop_toBottomOf="@id/xpRewardInputLayout"
             tools:text="Task title is required"
             tools:visibility="visible" />
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Student tab graph.
+  IDs of start-destinations match menu item IDs in menu_student_bottom_nav.xml
+  so NavigationUI.setupWithNavController() handles tab switching automatically.
+-->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_student_tabs"
+    app:startDestination="@id/studentHomeFragment">
+
+    <fragment
+        android:id="@+id/studentHomeFragment"
+        android:name="com.cutm.TeamPulse.ui.student.StudentHomeFragment"
+        android:label="Home"
+        tools:layout="@layout/fragment_student_home" />
+
+    <fragment
+        android:id="@+id/studentGamificationFragment"
+        android:name="com.cutm.TeamPulse.ui.student.StudentGamificationFragment"
+        android:label="Gamification"
+        tools:layout="@layout/fragment_student_gamification" />
+
+</navigation>

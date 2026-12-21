@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Teacher tab graph.
+  IDs of start-destinations match menu item IDs in menu_teacher_bottom_nav.xml
+  so NavigationUI.setupWithNavController() handles tab switching automatically.
+
+  The teacher Home tab itself uses a nested graph so ProjectDetail and TaskList
+  remain reachable via the back-stack within the Home tab only.
+-->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_teacher_tabs"
+    app:startDestination="@id/teacherHomeFragment">
+
+    <fragment
+        android:id="@+id/teacherHomeFragment"
+        android:name="com.cutm.TeamPulse.ui.teacher.TeacherHomeFragment"
+        android:label="Home"
+        tools:layout="@layout/fragment_teacher_home">
+
+        <action
+            android:id="@+id/action_teacherHome_to_projectDetail"
+            app:destination="@id/projectDetailFragment"
+            app:enterAnim="@android:anim/slide_in_left"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/slide_out_right" />
+
+        <action
+            android:id="@+id/action_teacherHome_to_teacherTaskList"
+            app:destination="@id/teacherTaskListFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/projectDetailFragment"
+        android:name="com.cutm.TeamPulse.ui.teacher.ProjectDetailFragment"
+        android:label="Project Details"
+        tools:layout="@layout/fragment_project_detail">
+
+        <argument
+            android:name="projectId"
+            app:argType="string" />
+
+        <action
+            android:id="@+id/action_projectDetail_to_teacherTaskList"
+            app:destination="@id/teacherTaskListFragment"
+            app:enterAnim="@android:anim/slide_in_left"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/slide_out_right" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/teacherTaskListFragment"
+        android:name="com.cutm.TeamPulse.ui.teacher.TeacherTaskListFragment"
+        android:label="Tasks"
+        tools:layout="@layout/fragment_teacher_task_list">
+
+        <argument
+            android:name="projectId"
+            app:argType="string" />
+        <argument
+            android:name="projectName"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/teacherGamificationFragment"
+        android:name="com.cutm.TeamPulse.ui.teacher.TeacherGamificationFragment"
+        android:label="Gamification"
+        tools:layout="@layout/fragment_teacher_gamification">
+
+        <action
+            android:id="@+id/action_teacherGamification_to_taskList"
+            app:destination="@id/teacherTaskListFragment"
+            app:enterAnim="@android:anim/slide_in_left"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/slide_out_right" />
+
+    </fragment>
+
+</navigation>

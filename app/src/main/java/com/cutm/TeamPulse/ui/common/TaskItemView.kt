@@ -87,6 +87,10 @@ class TaskItemView @JvmOverloads constructor(
                     text = context.getString(R.string.status_done)
                     setChipBackgroundColorResource(R.color.status_done)
                 }
+                TaskStatus.PENDING_APPROVAL -> {
+                    text = context.getString(R.string.status_pending_approval)
+                    setChipBackgroundColorResource(R.color.warning)
+                }
             }
         }
     }

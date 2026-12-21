@@ -14,4 +14,10 @@ data class TaskAssignment(
     val localDirty: Boolean,
     val lastModifiedLocal: Long,
     val remoteRowIndex: Int?,
+    /** Teacher-set XP reward; 0 = use weight × 10 formula. */
+    val xpReward: Int = 0,
+    /** Rejection feedback from the teacher (null if not yet reviewed or approved). */
+    val rejectionFeedback: String? = null,
+    /** Epoch-ms when the task was approved or rejected. */
+    val approvedAt: Long? = null,
 )

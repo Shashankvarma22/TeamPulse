@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import com.cutm.TeamPulse.R
 import com.cutm.TeamPulse.databinding.BottomSheetTaskDetailBinding
@@ -31,6 +33,8 @@ class TaskDetailBottomSheet : BottomSheetDialogFragment() {
     }
     private val taskDueDate: Long by lazy { arguments?.getLong(ARG_DUE_DATE) ?: 0L }
     private val taskWeight: Float by lazy { arguments?.getFloat(ARG_WEIGHT) ?: 1.0f }
+    private val taskXpReward: Int by lazy { arguments?.getInt(ARG_XP_REWARD) ?: 0 }
+    private val rejectionFeedback: String? by lazy { arguments?.getString(ARG_REJECTION_FEEDBACK) }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -48,23 +52,49 @@ class TaskDetailBottomSheet : BottomSheetDialogFragment() {
         binding.taskDescriptionText.text = taskDescription
         binding.taskWeightText.text = getString(R.string.task_weight_format, taskWeight)
 
+        // Show potential XP reward
+        val potentialXp = if (taskXpReward > 0) taskXpReward else (taskWeight * 10).toInt().coerceAtLeast(10)
+        binding.taskXpRewardText.text = "Potential XP: $potentialXp"
+        binding.taskXpRewardText.isVisible = true
+
         val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
         binding.taskDueDateText.text = dateFormat.format(Date(taskDueDate))
 
-        updateStatusButtons(taskStatus)
-
-        binding.statusTodoButton.setOnClickListener {
-            updateStatus(TaskStatus.TODO)
+        // Show rejection feedback banner when relevant
+        if (!rejectionFeedback.isNullOrBlank() && taskStatus == TaskStatus.IN_PROGRESS) {
+            binding.rejectionFeedbackBanner.text = "⚠ Teacher feedback: $rejectionFeedback"
+            binding.rejectionFeedbackBanner.isVisible = true
+        } else {
+            binding.rejectionFeedbackBanner.isVisible = false
         }
 
-        binding.statusInProgressButton.setOnClickListener {
-            updateStatus(TaskStatus.IN_PROGRESS)
+        // Show pending approval state
+        if (taskStatus == TaskStatus.PENDING_APPROVAL) {
+            binding.pendingApprovalBanner.isVisible = true
+            binding.statusTodoButton.isEnabled = false
+            binding.statusInProgressButton.isEnabled = false
+            binding.statusDoneButton.isEnabled = false
+        } else {
+            binding.pendingApprovalBanner.isVisible = false
+            updateStatusButtons(taskStatus)
+            setupStatusButtons()
         }
+    }
 
-        // DONE button disabled for students - only teachers can mark tasks complete
+    private fun setupStatusButtons() {
+        binding.statusTodoButton.setOnClickListener { updateStatus(TaskStatus.TODO) }
+        binding.statusInProgressButton.setOnClickListener { updateStatus(TaskStatus.IN_PROGRESS) }
+
+        // "Submit for approval" replaces "Mark Done"
         binding.statusDoneButton.apply {
-            isEnabled = false
-            alpha = 0.5f
+            text = "Submit for Approval"
+            isEnabled = taskStatus == TaskStatus.IN_PROGRESS || taskStatus == TaskStatus.TODO
+            alpha = if (isEnabled) 1f else 0.5f
+            setOnClickListener {
+                viewModel.submitTaskForApproval(taskId)
+                Toast.makeText(requireContext(), "Submitted for teacher approval!", Toast.LENGTH_SHORT).show()
+                dismiss()
+            }
         }
     }
 
@@ -87,12 +117,14 @@ class TaskDetailBottomSheet : BottomSheetDialogFragment() {
     }
 
     companion object {
-        private const val ARG_TASK_ID = "task_id"
-        private const val ARG_TITLE = "title"
-        private const val ARG_DESCRIPTION = "description"
-        private const val ARG_STATUS = "status"
-        private const val ARG_DUE_DATE = "due_date"
-        private const val ARG_WEIGHT = "weight"
+        private const val ARG_TASK_ID           = "task_id"
+        private const val ARG_TITLE             = "title"
+        private const val ARG_DESCRIPTION       = "description"
+        private const val ARG_STATUS            = "status"
+        private const val ARG_DUE_DATE          = "due_date"
+        private const val ARG_WEIGHT            = "weight"
+        private const val ARG_XP_REWARD         = "xp_reward"
+        private const val ARG_REJECTION_FEEDBACK = "rejection_feedback"
 
         fun newInstance(
             taskId: String,
@@ -100,15 +132,19 @@ class TaskDetailBottomSheet : BottomSheetDialogFragment() {
             description: String,
             status: TaskStatus,
             dueDate: Long,
-            weight: Float
+            weight: Float,
+            xpReward: Int = 0,
+            rejectionFeedback: String? = null,
         ) = TaskDetailBottomSheet().apply {
             arguments = bundleOf(
-                ARG_TASK_ID to taskId,
-                ARG_TITLE to title,
-                ARG_DESCRIPTION to description,
-                ARG_STATUS to status.name,
-                ARG_DUE_DATE to dueDate,
-                ARG_WEIGHT to weight
+                ARG_TASK_ID            to taskId,
+                ARG_TITLE              to title,
+                ARG_DESCRIPTION        to description,
+                ARG_STATUS             to status.name,
+                ARG_DUE_DATE           to dueDate,
+                ARG_WEIGHT             to weight,
+                ARG_XP_REWARD          to xpReward,
+                ARG_REJECTION_FEEDBACK to rejectionFeedback,
             )
         }
     }

@@ -5,14 +5,13 @@
     android:id="@+id/nav_graph"
     app:startDestination="@id/welcomeFragment">
 
-    <!-- Welcome Screen (App Launch Entry Point) -->
+    <!-- Welcome Screen -->
     <fragment
         android:id="@+id/welcomeFragment"
         android:name="com.cutm.TeamPulse.ui.welcome.WelcomeFragment"
         android:label="@string/welcome_screen_title"
         tools:layout="@layout/fragment_welcome">
 
-        <!-- Navigate from Welcome to Sign In when Get Started is tapped -->
         <action
             android:id="@+id/action_welcome_to_signIn"
             app:destination="@id/auth_graph"
@@ -33,119 +32,65 @@
             android:label="@string/sign_in_title"
             tools:layout="@layout/fragment_sign_in">
 
-            <!-- Navigate to teacher graph after successful teacher sign-in -->
+            <!-- Navigate to teacher shell after successful teacher sign-in -->
             <action
                 android:id="@+id/action_signIn_to_teacher_graph"
-                app:destination="@id/teacher_graph"
+                app:destination="@id/teacherShellFragment"
                 app:popUpTo="@id/auth_graph"
                 app:popUpToInclusive="true" />
 
-            <!-- Navigate to student graph after successful student sign-in -->
+            <!-- Navigate to student shell after successful student sign-in -->
             <action
                 android:id="@+id/action_signIn_to_student_graph"
-                app:destination="@id/student_graph"
+                app:destination="@id/studentShellFragment"
                 app:popUpTo="@id/auth_graph"
                 app:popUpToInclusive="true" />
 
         </fragment>
     </navigation>
 
-    <!-- Teacher Flow -->
-    <navigation
-        android:id="@+id/teacher_graph"
-        app:startDestination="@id/teacherHomeFragment">
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- TEACHER SHELL (hosts Home + Gamification tabs via BottomNav)  -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <fragment
+        android:id="@+id/teacherShellFragment"
+        android:name="com.cutm.TeamPulse.ui.teacher.TeacherShellFragment"
+        android:label="Teacher"
+        tools:layout="@layout/fragment_teacher_shell">
 
-        <fragment
-            android:id="@+id/teacherHomeFragment"
-            android:name="com.cutm.TeamPulse.ui.teacher.TeacherHomeFragment"
-            android:label="@string/teacher_home_title"
-            tools:layout="@layout/fragment_teacher_home">
+        <!-- Sign out: clear entire back stack back to welcome -->
+        <action
+            android:id="@+id/action_teacherShell_to_signIn"
+            app:destination="@id/auth_graph"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="false" />
+    </fragment>
 
-            <action
-                android:id="@+id/action_teacherHome_to_teacherTaskList"
-                app:destination="@id/teacherTaskListFragment" />
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- STUDENT SHELL (hosts Home + Gamification tabs via BottomNav)  -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <fragment
+        android:id="@+id/studentShellFragment"
+        android:name="com.cutm.TeamPulse.ui.student.StudentShellFragment"
+        android:label="Student"
+        tools:layout="@layout/fragment_student_shell">
 
-            <action
-                android:id="@+id/action_teacherHome_to_projectDetail"
-                app:destination="@id/projectDetailFragment"
-                app:enterAnim="@android:anim/slide_in_left"
-                app:exitAnim="@android:anim/fade_out"
-                app:popEnterAnim="@android:anim/fade_in"
-                app:popExitAnim="@android:anim/slide_out_right" />
+        <!-- Sign out: clear entire back stack back to welcome -->
+        <action
+            android:id="@+id/action_studentShell_to_signIn"
+            app:destination="@id/auth_graph"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="false" />
+    </fragment>
 
-            <!-- Sign out action -->
-            <action
-                android:id="@+id/action_teacherHome_to_signIn"
-                app:destination="@id/auth_graph"
-                app:popUpTo="@id/nav_graph"
-                app:popUpToInclusive="false" />
-        </fragment>
-
-        <fragment
-            android:id="@+id/projectDetailFragment"
-            android:name="com.cutm.TeamPulse.ui.teacher.ProjectDetailFragment"
-            android:label="@string/project_detail_title"
-            tools:layout="@layout/fragment_project_detail">
-
-            <argument
-                android:name="projectId"
-                app:argType="string" />
-
-            <action
-                android:id="@+id/action_projectDetail_to_teacherTaskList"
-                app:destination="@id/teacherTaskListFragment"
-                app:enterAnim="@android:anim/slide_in_left"
-                app:exitAnim="@android:anim/fade_out"
-                app:popEnterAnim="@android:anim/fade_in"
-                app:popExitAnim="@android:anim/slide_out_right" />
-        </fragment>
-
-        <fragment
-            android:id="@+id/teacherTaskListFragment"
-            android:name="com.cutm.TeamPulse.ui.teacher.TeacherTaskListFragment"
-            android:label="Tasks"
-            tools:layout="@layout/fragment_teacher_task_list">
-
-            <argument
-                android:name="projectId"
-                app:argType="string" />
-            <argument
-                android:name="projectName"
-                app:argType="string" />
-        </fragment>
-    </navigation>
-
-    <!-- Student Flow -->
-    <navigation
-        android:id="@+id/student_graph"
-        app:startDestination="@id/studentHomeFragment">
-
-        <fragment
-            android:id="@+id/studentHomeFragment"
-            android:name="com.cutm.TeamPulse.ui.student.StudentHomeFragment"
-            android:label="@string/student_home_title"
-            tools:layout="@layout/fragment_student_home">
-
-            <!-- Sign out action -->
-            <action
-                android:id="@+id/action_studentHome_to_signIn"
-                app:destination="@id/auth_graph"
-                app:popUpTo="@id/nav_graph"
-                app:popUpToInclusive="false" />
-        </fragment>
-    </navigation>
-
-    <!-- Role Pending State (for users not yet enrolled) -->
+    <!-- Role Pending State -->
     <fragment
         android:id="@+id/rolePendingFragment"
         android:name="com.cutm.TeamPulse.ui.rolepending.RolePendingFragment"
         android:label="@string/role_pending_title"
         tools:layout="@layout/fragment_role_pending" />
 
-    <!-- DEBUG ONLY: Task Assignment Test Utility
-         NOT WIRED INTO PRODUCTION NAVIGATION
-         Access manually via fragment transaction for testing
-         MUST BE REMOVED before production release -->
+    <!-- DEBUG ONLY -->
     <fragment
         android:id="@+id/debugSeedFragment"
         android:name="com.cutm.TeamPulse.debug.DebugSeedFragment"

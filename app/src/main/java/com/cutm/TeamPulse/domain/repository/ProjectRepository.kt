@@ -2,6 +2,7 @@ package com.cutm.TeamPulse.domain.repository
 
 import com.cutm.TeamPulse.core.network.ApiResult
 import com.cutm.TeamPulse.domain.model.Project
+import com.cutm.TeamPulse.domain.model.StudentProgress
 import com.cutm.TeamPulse.domain.model.Team
 import kotlinx.coroutines.flow.Flow
 
@@ -111,4 +112,48 @@ interface ProjectRepository {
      * @return Success if sync completed, Error with message if failed
      */
     suspend fun syncFromSheets(spreadsheetId: String): ApiResult<Unit>
+
+    /**
+     * Get leaderboard for a team: students ordered by XP descending, then tasks completed
+     * descending, then email ascending for deterministic tie-breaking.
+     *
+     * Returns an empty list if no progress records exist (students with 0 XP are not shown
+     * unless they have a progress record).
+     *
+     * @param teamId Team to query
+     * @return List of [StudentProgress] sorted by rank (highest XP first)
+     */
+    suspend fun getTeamLeaderboard(teamId: String): List<StudentProgress>
+
+    /**
+     * Observe leaderboard for a team as a Flow, updating whenever progress changes.
+     * Suitable for student-facing dashboards that should reflect live data.
+     *
+     * @param teamId Team to observe
+     */
+    fun observeTeamLeaderboard(teamId: String): kotlinx.coroutines.flow.Flow<List<StudentProgress>>
+
+    /**
+     * Get the gamification progress record for a single student.
+     * Returns null if the student has not yet completed any tasks.
+     *
+     * @param studentEmail Student's email
+     */
+    suspend fun getStudentProgress(studentEmail: String): StudentProgress?
+
+    /**
+     * Observe the gamification progress record for a single student as a Flow.
+     * Useful for the student's own dashboard (XP, badges, rank).
+     *
+     * @param studentEmail Student's email
+     */
+    fun observeStudentProgress(studentEmail: String): kotlinx.coroutines.flow.Flow<StudentProgress?>
+
+    /**
+     * Observe XP transaction history for a student, newest first.
+     * Used by the Student Gamification tab to show an auditable reward log.
+     *
+     * @param studentEmail Student's email
+     */
+    fun observeXpHistory(studentEmail: String): kotlinx.coroutines.flow.Flow<List<com.cutm.TeamPulse.data.local.entity.XpTransactionEntity>>
 }

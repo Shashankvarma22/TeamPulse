@@ -14,6 +14,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
+import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
 import com.cutm.TeamPulse.R
 import com.cutm.TeamPulse.databinding.FragmentStudentHomeBinding
@@ -22,6 +23,7 @@ import com.cutm.TeamPulse.ui.student.TaskAdapter.TaskStatusFilter
 import com.google.android.material.button.MaterialButtonToggleGroup
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -136,7 +138,9 @@ class StudentHomeFragment : Fragment() {
                         // Session became null AFTER we already received a valid session
                         // This means user explicitly signed out
                         Log.d("StudentHomeFragment", "Session cleared - user signed out, navigating to SignIn")
-                        findNavController().navigate(R.id.action_studentHome_to_signIn)
+                        // Use root NavController since this fragment lives inside a child NavHostFragment
+                        requireActivity().findNavController(R.id.nav_host_fragment)
+                            .navigate(R.id.action_studentShell_to_signIn)
                     } else {
                         // Session is null but we haven't received a valid session yet
                         // This is likely initial load delay - do NOT navigate
@@ -161,6 +165,9 @@ class StudentHomeFragment : Fragment() {
                 }
             }
         }
+
+        // Gamification observers removed from Home fragment.
+        // All gamification UI lives in StudentGamificationFragment (Gamification tab).
     }
 
     private fun renderProjectCarousel(projects: List<CurrentProjectData>) {
@@ -271,13 +278,20 @@ class StudentHomeFragment : Fragment() {
             description = task.description,
             status = task.status,
             dueDate = task.dueDate,
-            weight = task.weight
+            weight = task.weight,
+            xpReward = task.xpReward,
+            rejectionFeedback = task.rejectionFeedback,
         )
         bottomSheet.show(childFragmentManager, "TaskDetailBottomSheet")
     }
 
     private fun onStatusAction(taskId: String, newStatus: TaskStatus) {
-        viewModel.updateTaskStatus(taskId, newStatus)
+        // If student presses "Complete" → submit for teacher approval instead of DONE
+        if (newStatus == TaskStatus.DONE) {
+            viewModel.submitTaskForApproval(taskId)
+        } else {
+            viewModel.updateTaskStatus(taskId, newStatus)
+        }
     }
 
     private fun animateTaskTap(view: View) {

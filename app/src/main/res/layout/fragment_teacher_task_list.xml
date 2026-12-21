@@ -1,136 +1,162 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
     android:background="@color/background">
 
-    <FrameLayout
+    <!-- Atmospheric header background -->
+    <View
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="120dp"
+        android:background="@drawable/bg_header_atmosphere" />
 
-        <!-- Premium Atmospheric Gradient Header (added as first child) -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="140dp"
-            android:background="@drawable/bg_header_atmosphere" />
-
-<androidx.constraintlayout.widget.ConstraintLayout
+    <!-- AppBar with back navigation -->
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBarLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="@dimen/screen_padding_horizontal"
-        android:paddingEnd="@dimen/screen_padding_horizontal"
-        android:paddingTop="@dimen/spacing_xl"
-        android:paddingBottom="@dimen/spacing_xl">
+        android:background="@android:color/transparent"
+        android:fitsSystemWindows="true">
 
-        <!-- Project Name -->
-        <TextView
-            android:id="@+id/projectNameText"
-            style="@style/TextAppearance.TeamPulse.TitleLarge"
-            android:layout_width="0dp"
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:navigationIconTint="@color/text_primary"
+            app:titleTextColor="@color/text_primary"
+            app:titleTextAppearance="@style/TextAppearance.TeamPulse.TitleLarge" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- Scrollable content -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_primary"
-            android:letterSpacing="-0.01"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Mobile App Development" />
+            android:paddingStart="@dimen/screen_padding_horizontal"
+            android:paddingEnd="@dimen/screen_padding_horizontal"
+            android:paddingTop="@dimen/spacing_md"
+            android:paddingBottom="@dimen/spacing_xxxl">
 
-        <!-- Team Name -->
-        <TextView
-            android:id="@+id/teamNameText"
-            style="@style/TextAppearance.TeamPulse.BodyMedium"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xxs"
-            android:textColor="@color/text_secondary"
-            android:letterSpacing="0.02"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/projectNameText"
-            tools:text="Team Alpha" />
-
-        <!-- Tasks Section -->
-        <com.cutm.TeamPulse.ui.common.SectionHeaderView
-            android:id="@+id/tasksSectionHeader"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_lg"
-            app:sectionTitle="Tasks"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/teamNameText" />
-
-        <!-- Tasks Container -->
-        <LinearLayout
-            android:id="@+id/tasksContainer"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:orientation="vertical"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tasksSectionHeader"
-            tools:visibility="visible" />
-
-        <!-- Tasks Empty State -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/tasksEmptyState"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:visibility="gone"
-            app:cardBackgroundColor="@color/surface_elevated"
-            app:strokeColor="@color/border_accent"
-            app:strokeWidth="1dp"
-            app:cardElevation="2dp"
-            app:cardCornerRadius="@dimen/card_corner_radius"
-            app:contentPadding="@dimen/spacing_xl"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tasksSectionHeader">
-
-            <LinearLayout
-                android:layout_width="match_parent"
+            <!-- Project Name -->
+            <TextView
+                android:id="@+id/projectNameText"
+                style="@style/TextAppearance.TeamPulse.TitleLarge"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:letterSpacing="-0.01"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                tools:text="Mobile App Development" />
+
+            <!-- Team Name -->
+            <TextView
+                android:id="@+id/teamNameText"
+                style="@style/TextAppearance.TeamPulse.BodyMedium"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xxs"
+                android:textColor="@color/text_secondary"
+                android:letterSpacing="0.02"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/projectNameText"
+                tools:text="Team Alpha" />
+
+            <!-- Tasks Section Header -->
+            <com.cutm.TeamPulse.ui.common.SectionHeaderView
+                android:id="@+id/tasksSectionHeader"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                app:sectionTitle="Tasks"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/teamNameText" />
+
+            <!-- Tasks Container -->
+            <LinearLayout
+                android:id="@+id/tasksContainer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tasksSectionHeader"
+                tools:visibility="visible" />
 
-                <ImageView
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:layout_marginBottom="@dimen/spacing_lg"
-                    android:tint="@color/text_muted"
-                    app:srcCompat="@drawable/ic_empty_tasks" />
+            <!-- Tasks Empty State -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tasksEmptyState"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/surface_elevated"
+                app:strokeColor="@color/border_accent"
+                app:strokeWidth="1dp"
+                app:cardElevation="2dp"
+                app:cardCornerRadius="@dimen/card_corner_radius"
+                app:contentPadding="@dimen/spacing_xl"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tasksSectionHeader">
 
-                <TextView
-                    style="@style/TextAppearance.TeamPulse.TitleMedium"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="No Tasks"
-                    android:textColor="@color/text_muted"
-                    android:letterSpacing="-0.01" />
+                    android:orientation="vertical"
+                    android:gravity="center">
 
-                <TextView
-                    style="@style/TextAppearance.TeamPulse.BodyMedium"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_xs"
-                    android:text="No tasks have been created for this project yet."
-                    android:textColor="@color/text_muted"
-                    android:letterSpacing="0.02"
-                    android:gravity="center" />
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_marginBottom="@dimen/spacing_lg"
+                        android:tint="@color/text_muted"
+                        app:srcCompat="@drawable/ic_empty_tasks" />
 
-            </LinearLayout>
+                    <TextView
+                        style="@style/TextAppearance.TeamPulse.TitleMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="No Tasks"
+                        android:textColor="@color/text_muted"
+                        android:letterSpacing="-0.01" />
 
-        </com.google.android.material.card.MaterialCardView>
+                    <TextView
+                        style="@style/TextAppearance.TeamPulse.BodyMedium"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:text="No tasks have been created for this project yet."
+                        android:textColor="@color/text_muted"
+                        android:letterSpacing="0.02"
+                        android:gravity="center" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+                </LinearLayout>
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            </com.google.android.material.card.MaterialCardView>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- FAB -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/createTaskFab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -141,5 +167,4 @@
         app:tint="@color/on_secondary"
         app:srcCompat="@drawable/ic_add" />
 
-    </FrameLayout>
-</ScrollView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

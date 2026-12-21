@@ -61,6 +61,53 @@
             android:layout_marginBottom="24dp"
             tools:text="Set up Google Sign-In with Firebase" />
 
+        <!-- Potential XP Reward -->
+        <TextView
+            android:id="@+id/taskXpRewardText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/TextAppearance.TeamPulse.BodyMedium"
+            android:text="Potential XP: 0"
+            android:textColor="@color/secondary"
+            android:drawablePadding="6dp"
+            android:drawableStart="@drawable/ic_badge"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <!-- Rejection Feedback Banner -->
+        <TextView
+            android:id="@+id/rejectionFeedbackBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"
+            android:backgroundTint="#3D2206"
+            android:background="@android:color/transparent"
+            android:textColor="@color/error_light"
+            android:textSize="13sp"
+            android:drawablePadding="8dp"
+            android:drawableStart="@drawable/ic_alert"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:text="Teacher feedback: Please fix the API integration" />
+
+        <!-- Pending Approval Banner -->
+        <TextView
+            android:id="@+id/pendingApprovalBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"
+            android:backgroundTint="#3D2E06"
+            android:background="@android:color/transparent"
+            android:textColor="#FBBF24"
+            android:text="Submitted for approval - waiting for teacher review"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
         <!-- Details Card with Fixed Height 72dp -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/detailsCard"
@@ -200,7 +247,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Done"
+                android:text="Submit"
                 app:icon="@drawable/ic_status_done"
                 app:iconTint="@color/status_done"
                 app:strokeColor="@color/status_done" />
